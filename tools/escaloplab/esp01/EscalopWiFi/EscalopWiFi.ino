@@ -38,6 +38,9 @@ std::vector<Request> g_requests;
 
 bool     g_attached     = false; // the printer's link is set up (state sent, auto-reports on)
 bool     g_scanForPrinter = false;
+bool     g_heardPrinter = false; // Marlin answered since the last wake-up (see loop())
+uint32_t g_silentFrom   = 0;     // when Marlin stopped answering (0 = it answers)
+uint32_t g_loopAt       = 0;     // the last loop(); a long gap = something blocking ran (an install)
 uint32_t g_lastInfoAsk  = 0;
 int      g_unanswered   = 0;     // M9100 without an INFO (older firmware)
 uint32_t g_dailyAt      = 0;     // when the daily internet tasks are due
@@ -300,6 +303,27 @@ void loop()
 
     // Remote printing: report to escaloplab.com, fetch prints sent from a phone
     if (!Web::uploading()) Remote::loop();
+
+    // The printer went silent although it's asked every 10 s: its reset button (or the touch screen's) restarted
+    // the board, and the Mega's bootloader caught this module's traffic and now waits forever (blank screen, the
+    // touch screen says "No printer attached" until a power cycle). Wake it as at power-on. Once per silence (a
+    // broken RX wire must not restart a running printer again and again), never during a print, a USB firmware
+    // update or an upload.
+    // A 20 s grace after the 30 s of alive() lets a board that was just restarted (an install) start up first.
+    if (elapsed(g_loopAt) > 5 * SECONDS && g_silentFrom) g_silentFrom = millis(); // blocked meanwhile: start over
+    g_loopAt = millis();
+    if (Marlin::alive()) {
+        g_heardPrinter = true;
+        g_silentFrom   = 0;
+    } else if (g_heardPrinter && !g_silentFrom) {
+        g_silentFrom = millis();
+    } else if (g_heardPrinter && elapsed(g_silentFrom) > 20 * SECONDS && !Marlin::quiet() && !Web::uploading() &&
+               !Marlin::info().printing) {
+        g_heardPrinter  = false;
+        g_silentFrom    = 0;
+        const bool woke = Flasher::wakePrinter();
+        logf("marlin: silent for 50 s, restarted the printer%s", woke ? " (its bootloader was waiting)" : "");
+    }
 
     // The KILL button on the printer's screen halts Marlin ("Printer halted, please reset"): restart it
     if (Marlin::takeKillButton()) {

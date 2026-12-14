@@ -50,6 +50,9 @@ ESP GPIO2, ESP RST: not connected
   programming mode; power-cycle to fix. Reflashing by hand later: GPIO0 to GND also holds the Mega in reset, harmlessly.)
 - The diode on TX lets the USB port still talk to the board (USB printing, and USB firmware updates from Escalop
   Workshop keep working). The module goes quiet by itself while a USB update runs.
+- After the reset button (on the RAMPS or the touch screen) the module's traffic can leave the Mega's bootloader
+  waiting (blank screen, touch screen "No printer attached"): from 1.0.27 the module wakes it when the printer has
+  been silent for 50 s (once per silence, never during a print).
 - At power-on the ESP's start-up noise used to leave the Mega's bootloader waiting (blank screen); the module now
   restarts the board and tells the bootloader to start Marlin.
 - **Power:** the ESP takes ~80 mA on average. If the Mega's own 5 V regulator gets hot (12 V in), feed 5 V from a small

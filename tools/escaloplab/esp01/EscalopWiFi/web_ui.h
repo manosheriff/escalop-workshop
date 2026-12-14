@@ -196,12 +196,12 @@ static const char PAGE_MAIN[] PROGMEM = PAGE_HEAD("Escaloplab v80") R"HTML(
   <h2>Temperature</h2>
   <div class="heaters">
     <div class="heater"><div class="grow"><div class="small">Nozzle</div><span class="num" id="tH">-</span> <span class="tgt" id="tHt"></span></div>
-      <div class="row"><input type="number" id="setH" min="0" max="260" step="5" placeholder="&deg;C"><button class="ghost" data-t="hotend">Set</button><button class="ghost" data-t0="hotend">Off</button></div></div>
+      <div class="row"><input type="number" id="setH" min="0" max="220" step="5" placeholder="&deg;C"><button class="ghost" data-t="hotend">Set</button><button class="ghost" data-t0="hotend">Off</button></div></div>
     <div class="heater"><div class="grow"><div class="small">Bed</div><span class="num" id="tB">-</span> <span class="tgt" id="tBt"></span></div>
-      <div class="row"><input type="number" id="setB" min="0" max="110" step="5" placeholder="&deg;C"><button class="ghost" data-t="bed">Set</button><button class="ghost" data-t0="bed">Off</button></div></div>
+      <div class="row"><input type="number" id="setB" min="0" max="70" step="5" placeholder="&deg;C"><button class="ghost" data-t="bed">Set</button><button class="ghost" data-t0="bed">Off</button></div></div>
   </div>
   <h3>Preheat</h3>
-  <div class="chips"><button class="ghost pre" data-h="205" data-b="60">PLA 205 / 60</button><button class="ghost pre" data-h="235" data-b="80">PETG 235 / 80</button><button class="ghost pre" data-h="250" data-b="100">ABS 250 / 100</button><button class="ghost pre" data-h="225" data-b="50">TPU 225 / 50</button><button class="danger pre" data-h="0" data-b="0">Cool down</button></div>
+  <div class="chips"><button class="ghost pre" data-h="205" data-b="60">PLA 205 / 60</button><button class="ghost pre" data-h="220" data-b="70">PETG 220 / 70</button><button class="ghost pre" data-h="220" data-b="50">TPU 220 / 50</button><button class="danger pre" data-h="0" data-b="0">Cool down</button></div>
   <h3>Part cooling fan</h3>
   <div class="row"><input type="range" id="fan" min="0" max="100" step="10" value="0" class="grow"><span class="num" id="fanV" style="min-width:56px;text-align:right">0%</span></div>
 </div>

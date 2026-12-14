@@ -313,10 +313,10 @@ void handleControl()
     else if (a == "temp") { // also while printing, like on the printer's screen
         const String tool = server.arg("tool");
         const long   v    = server.arg("target").toInt();
-        // Marlin refuses MAXTEMP - OVERSHOOT and more (275 - 15, 120 - 10)
-        if (tool == "hotend" && v >= 0 && v <= 260) Marlin::send("M104 S" + String(v));
-        else if (tool == "bed" && v >= 0 && v <= 110) Marlin::send("M140 S" + String(v));
-        else return sendError(400, "Temperature out of range (nozzle 0-260, bed 0-110)");
+        // Marlin refuses MAXTEMP - OVERSHOOT and more: 220 / 70 from printer firmware 1.9.10 (PLA and PETG only)
+        if (tool == "hotend" && v >= 0 && v <= 220) Marlin::send("M104 S" + String(v));
+        else if (tool == "bed" && v >= 0 && v <= 70) Marlin::send("M140 S" + String(v));
+        else return sendError(400, "Temperature out of range (nozzle 0-220, bed 0-70)");
     }
     else if (a == "fan") {
         const long v = server.arg("speed").toInt(); // percent
@@ -360,7 +360,7 @@ void handleControl()
     }
     else if (a == "motors_off") Marlin::send("M84");
     else if (a == "preheat_pla") { Marlin::send("M104 S205"); Marlin::send("M140 S60"); }
-    else if (a == "preheat_petg") { Marlin::send("M104 S235"); Marlin::send("M140 S80"); }
+    else if (a == "preheat_petg") { Marlin::send("M104 S220"); Marlin::send("M140 S70"); }
     else if (a == "cooldown") { Marlin::send("M104 S0"); Marlin::send("M140 S0"); }
     else if (a == "restart") Flasher::resetBoard(); // also a quick test of the reset wire
     else return sendError(400, "Unknown action");

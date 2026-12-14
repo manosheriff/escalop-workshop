@@ -79,6 +79,7 @@ void attachPrinter()
 void sendScanResults()
 {
     const auto& list = Net::networks();
+    logf("printer: sending %u networks", (unsigned)list.size());
     Marlin::send("M9102 " + String(list.size()));
     for (size_t i = 0; i < list.size(); ++i)
         Marlin::send("M9103 " + String(i) + " " + String(list[i].rssi) + " " + (list[i].secure ? "1 " : "0 ") + toHex(list[i].ssid));
@@ -86,8 +87,10 @@ void sendScanResults()
 
 void handleRequest(const Request& r)
 {
+    if (r.cmd != "STATE") logf("printer asks: %s", r.cmd.c_str());
     if (r.cmd == "SCAN") {
         g_scanForPrinter = true;
+        if (Net::scanning()) logf("wifi: a scan is already running, its result goes to the printer");
         Net::scan();
     } else if (r.cmd == "JOIN") {
         String parts[2];

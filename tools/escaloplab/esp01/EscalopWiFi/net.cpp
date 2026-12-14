@@ -32,6 +32,7 @@ uint32_t             g_bootAt       = 0;
 bool                 g_bootPhase    = true;   // the first connection attempt after power-on
 bool                 g_mdns         = false;
 bool                 g_scanning     = false;
+uint32_t             g_scanFrom     = 0;     // when the scan started
 std::vector<Network> g_networks;
 uint32_t             g_apEmptySince = 0;      // no phone on the hotspot since
 bool                 g_staPaused    = false;  // home Wi-Fi retries paused while a phone uses the hotspot
@@ -178,6 +179,7 @@ void scan()
     if (g_scanning) return;
     if (WiFi.getMode() == WIFI_AP) WiFi.mode(WIFI_AP_STA);
     g_scanning = true;
+    g_scanFrom = millis();
     WiFi.scanNetworks(true, false);
 }
 
@@ -197,10 +199,17 @@ void loop()
     if (g_mdns) MDNS.update();
 
     // Scan results
+    if (g_scanning && millis() - g_scanFrom > 20000 && WiFi.scanComplete() == WIFI_SCAN_RUNNING) {
+        logf("wifi: scan stuck, starting again");
+        WiFi.scanDelete();
+        g_scanFrom = millis();
+        WiFi.scanNetworks(true, false);
+    }
     if (g_scanning) {
         const int n = WiFi.scanComplete();
         if (n >= 0 || n == WIFI_SCAN_FAILED) {
             g_scanning = false;
+            logf("wifi: scan done (%d)", n);
             g_networks.clear();
             for (int i = 0; i < n; ++i) {
                 const String name = WiFi.SSID(i);

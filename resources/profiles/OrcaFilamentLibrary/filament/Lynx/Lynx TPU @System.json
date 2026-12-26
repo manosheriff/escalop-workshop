@@ -9,5 +9,14 @@
     "filament_vendor": [
         "Lynx"
     ],
-    "compatible_printers": []
+    "compatible_printers": [],
+    "nozzle_temperature": [
+        "220"
+    ],
+    "nozzle_temperature_initial_layer": [
+        "220"
+    ],
+    "nozzle_temperature_range_high": [
+        "220"
+    ]
 }

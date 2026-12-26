@@ -31,7 +31,7 @@ OUT = ROOT / "resources" / "profiles"
 VENDOR = "Escaloplab"   # internal vendor id (folder and file names), never shown
 BRAND = "TripleF3D"     # shown: printer and print quality names
 OLD_BRAND = "Escaloplab"  # names before TripleF3D (1.3.x): kept as "renamed_from", so saved presets and projects match
-VERSION = "01.00.08.00"  # keep 01.00: a profile update (publish_profiles.py) needs the major.minor the app has
+VERSION = "01.00.09.00"  # keep 01.00: a profile update (publish_profiles.py) needs the major.minor the app has
 
 # (model name, bed X, bed Y, height, drive)
 MODELS = [
@@ -115,7 +115,7 @@ START_GCODE = "\n".join([
 
 END_GCODE = "\n".join([
     "{if max_layer_z < max_print_height}G1 Z{z_offset+min(max_layer_z+1, max_print_height)} F720 ; Move print head up{endif}",
-    "G1 X0 Y200 F3600 ; park",
+    "G1 X0 Y{park_y} F3600 ; park at the back of the bed",
     "{if max_layer_z < max_print_height}G1 Z{z_offset+min(max_layer_z+49, max_print_height)} F720 ; Move print head further up{endif}",
     "G4 ; wait",
     "M221 S100 ; reset flow",
@@ -202,7 +202,7 @@ def printer_preset(name, x, y, h, drive):
         "deretraction_speed": [r["speed"]],
         "printer_settings_id": f"{name} 0.4 nozzle",
         "machine_start_gcode": START_GCODE,
-        "machine_end_gcode": END_GCODE,
+        "machine_end_gcode": END_GCODE.replace("{park_y}", str(y)),
         # BTT TFT24 touch screen preview (70x70 RGB565): first, because the screen reads it at a fixed offset
         # from the start of the file; then the usual PNGs
         "thumbnails": "70x70/BTT_TFT,48x48/PNG,300x300/PNG",
@@ -318,6 +318,33 @@ FILAMENT_TYPES = [("PLA", "fdm_filament_pla"), ("PETG", "fdm_filament_pet"), ("T
 # (the app refuses those presets without it). Ids follow Orca's letters: L PLA, G PETG, U TPU, B ABS.
 FILAMENT_ID_LETTER = {"PLA": "L", "PETG": "G", "TPU": "U", "ABS": "B"}
 LIBRARY = OUT / "OrcaFilamentLibrary"
+# The v80 firmware's limits (nozzle 220 C, bed 70 C): no brand filament asks for more
+NOZZLE_MAX, BED_MAX = 220, 70
+NOZZLE_KEYS = ("nozzle_temperature", "nozzle_temperature_initial_layer", "nozzle_temperature_range_low",
+               "nozzle_temperature_range_high")
+BED_KEYS = tuple(f"{p}_plate_temp{s}" for p in ("hot", "textured", "cool", "eng", "supertack") for s in ("", "_initial_layer"))
+
+
+def within_limits(settings):
+    """The filament's temperatures (its own or inherited from the library base), capped at the firmware limits."""
+    files = {f.stem: f for f in (LIBRARY / "filament").rglob("*.json")}
+    def value(key):
+        if key in settings:
+            return settings[key]
+        n = settings.get("inherits")
+        while n in files:
+            d = json.loads(files[n].read_text(encoding="utf-8"))
+            if key in d:
+                return d[key]
+            n = d.get("inherits")
+        return None
+    capped = {}
+    for keys, top in ((NOZZLE_KEYS, NOZZLE_MAX), (BED_KEYS, BED_MAX)):
+        for k in keys:
+            v = value(k)
+            if v and int(v[0]) > top:
+                capped[k] = [str(top)]
+    return capped
 
 
 def filament_names():
@@ -338,7 +365,7 @@ def write_filaments():
                 f.unlink()
         for t, base in FILAMENT_TYPES:
             name = f"{brand} {t} @System"
-            dump(folder / f"{name}.json", {
+            preset = {
                 "type": "filament",
                 "name": name,
                 "inherits": base,
@@ -348,11 +375,13 @@ def write_filaments():
                 "filament_vendor": [brand],
                 "compatible_printers": [],
                 **OWNER.get("filaments", {}).get(name, {}),
-            })
+            }
+            preset.update(within_limits(preset))
+            dump(folder / f"{name}.json", preset)
             added.append({"name": name, "sub_path": f"filament/{brand}/{name}.json"})
     lib["filament_list"] = entries + added
     # Newer than OrcaSlicer 2.4.2's library, so installed copies are replaced
-    lib["version"] = "02.04.00.12"
+    lib["version"] = "02.04.00.13"
     dump(lib_json, lib)
     return len(added)
 

@@ -30,5 +30,8 @@
     ],
     "slow_down_layer_time": [
         "20"
+    ],
+    "nozzle_temperature_range_high": [
+        "220"
     ]
 }

@@ -1,7 +1,7 @@
 {
     "name": "Escaloplab",
     "url": "https://triplef3d.com",
-    "version": "01.00.09.00",
+    "version": "01.00.10.00",
     "force_update": "0",
     "description": "TripleF3D v80 configurations",
     "machine_model_list": [

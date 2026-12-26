@@ -31,7 +31,7 @@ OUT = ROOT / "resources" / "profiles"
 VENDOR = "Escaloplab"   # internal vendor id (folder and file names), never shown
 BRAND = "TripleF3D"     # shown: printer and print quality names
 OLD_BRAND = "Escaloplab"  # names before TripleF3D (1.3.x): kept as "renamed_from", so saved presets and projects match
-VERSION = "01.00.10.00"  # keep 01.00: a profile update (publish_profiles.py) needs the major.minor the app has
+VERSION = "01.00.11.00"  # keep 01.00: a profile update (publish_profiles.py) needs the major.minor the app has
 
 # (model name, bed X, bed Y, height, drive)
 MODELS = [
@@ -230,9 +230,9 @@ def quality(prusa_name, name):
         "from": "system",
         "instantiation": "true",
         **settings,
-        # M486 object labels OFF: firmware before 1.9.24 reads the capitals in "M486 A<name>" as parameters
-        # (a "C" cancels the object). Back to "1" once every v80 runs 1.9.24+.
-        "exclude_object": "0",
+        # M486 object labels: skip an object from the touch screen (firmware 1.9.24+, CANCEL_OBJECTS). Firmware before
+        # 1.9.24 never had CANCEL_OBJECTS, so it ignores M486 ("Unknown command")
+        "exclude_object": "1",
         "compatible_printers": [f"{m[0]} 0.4 nozzle" for m in MODELS],
     }
 

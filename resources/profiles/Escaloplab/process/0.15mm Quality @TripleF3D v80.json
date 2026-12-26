@@ -141,7 +141,7 @@
     "top_surface_line_width": "0.4",
     "top_surface_speed": "40",
     "wall_loops": "2",
-    "exclude_object": "0",
+    "exclude_object": "1",
     "compatible_printers": [
         "TripleF3D v80 0.4 nozzle",
         "TripleF3D v80 Direct 0.4 nozzle",

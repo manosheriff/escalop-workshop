@@ -31,7 +31,7 @@ OUT = ROOT / "resources" / "profiles"
 VENDOR = "Escaloplab"   # internal vendor id (folder and file names), never shown
 BRAND = "TripleF3D"     # shown: printer and print quality names
 OLD_BRAND = "Escaloplab"  # names before TripleF3D (1.3.x): kept as "renamed_from", so saved presets and projects match
-VERSION = "01.00.07.00"  # keep 01.00: a profile update (publish_profiles.py) needs the major.minor the app has
+VERSION = "01.00.08.00"  # keep 01.00: a profile update (publish_profiles.py) needs the major.minor the app has
 
 # (model name, bed X, bed Y, height, drive)
 MODELS = [
@@ -203,6 +203,9 @@ def printer_preset(name, x, y, h, drive):
         "printer_settings_id": f"{name} 0.4 nozzle",
         "machine_start_gcode": START_GCODE,
         "machine_end_gcode": END_GCODE,
+        # BTT TFT24 touch screen preview (70x70 RGB565): first, because the screen reads it at a fixed offset
+        # from the start of the file; then the usual PNGs
+        "thumbnails": "70x70/BTT_TFT,48x48/PNG,300x300/PNG",
     }
 
 
@@ -227,6 +230,7 @@ def quality(prusa_name, name):
         "from": "system",
         "instantiation": "true",
         **settings,
+        "exclude_object": "1",  # M486 object labels: skip one object from the printer's touch screen
         "compatible_printers": [f"{m[0]} 0.4 nozzle" for m in MODELS],
     }
 
@@ -348,15 +352,31 @@ def write_filaments():
             added.append({"name": name, "sub_path": f"filament/{brand}/{name}.json"})
     lib["filament_list"] = entries + added
     # Newer than OrcaSlicer 2.4.2's library, so installed copies are replaced
-    lib["version"] = "02.04.00.11"
+    lib["version"] = "02.04.00.12"
     dump(lib_json, lib)
     return len(added)
 
 
 # The owner's tuned settings (publish_my_presets.py copies them from the owner's "- Main" presets in the app):
 # "printers" go into every v80 printer, "processes" and "filaments" into the preset of that name.
+# The owner tunes one printer ("printer_base"); its bed size goes only to the printers with the same bed, and its
+# retraction only to those with the same drive (a direct drive must not get a Bowden retraction).
 OWNER = json.loads((Path(__file__).with_name("owner_presets.json")).read_text(encoding="utf-8")) \
     if Path(__file__).with_name("owner_presets.json").exists() else {}
+SAME_DRIVE_KEYS = {"retraction_length", "retraction_speed", "deretraction_speed"}
+
+
+def owner_printer(name, x, y, drive):
+    """The owner's printer settings for this model, and its bed size (x, y)."""
+    base = next((m for m in MODELS if f"{m[0]} 0.4 nozzle" == OWNER.get("printer_base", f"{MODELS[0][0]} 0.4 nozzle")), MODELS[0])
+    s = dict(OWNER.get("printers", {}))
+    area = s.pop("printable_area", None)
+    if drive != base[4]:
+        s = {k: v for k, v in s.items() if k not in SAME_DRIVE_KEYS}
+    if area and (x, y) == (base[1], base[2]):
+        xs, ys = zip(*(map(float, p.split("x")) for p in area))
+        x, y = int(max(xs) - min(xs)), int(max(ys) - min(ys))
+    return s, x, y
 
 
 def main():
@@ -373,8 +393,9 @@ def main():
     processes = [{"name": "fdm_process_common", "sub_path": "process/fdm_process_common.json"}]
     for name, x, y, h, drive in MODELS:
         slug = slug_of(name)
+        owner, x, y = owner_printer(name, x, y, drive)
         dump(base / "machine" / f"{name}.json", model_file(name, slug))
-        dump(base / "machine" / f"{name} 0.4 nozzle.json", {**printer_preset(name, x, y, h, drive), **OWNER.get("printers", {})})
+        dump(base / "machine" / f"{name} 0.4 nozzle.json", {**printer_preset(name, x, y, h, drive), **owner})
         machine_models.append({"name": name, "sub_path": f"machine/{name}.json"})
         machines.append({"name": f"{name} 0.4 nozzle", "sub_path": f"machine/{name} 0.4 nozzle.json"})
         bed_stl(base / f"{slug}_buildplate_model.stl", x, y)

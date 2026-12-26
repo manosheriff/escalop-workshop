@@ -1,0 +1,61 @@
+{
+    "printers": {
+        "input_shaping_type": "ZV",
+        "printable_area": [
+            "0x0",
+            "190x0",
+            "190x190",
+            "0x190"
+        ],
+        "retract_when_changing_layer": [
+            "0"
+        ],
+        "retraction_length": [
+            "4"
+        ],
+        "retraction_speed": [
+            "10"
+        ],
+        "z_hop": [
+            "0"
+        ]
+    },
+    "processes": {
+        "0.20mm Standard @TripleF3D v80": {
+            "brim_object_gap": "0",
+            "brim_type": "outer_only",
+            "enable_support": "1",
+            "line_width": "140%",
+            "support_critical_regions_only": "1",
+            "support_on_build_plate_only": "1",
+            "support_type": "tree(auto)",
+            "wall_loops": "2"
+        }
+    },
+    "filaments": {
+        "Patron PLA @System": {
+            "filament_flow_ratio": [
+                "0.95"
+            ],
+            "hot_plate_temp": [
+                "60"
+            ],
+            "hot_plate_temp_initial_layer": [
+                "65"
+            ],
+            "nozzle_temperature": [
+                "175"
+            ],
+            "nozzle_temperature_initial_layer": [
+                "175"
+            ],
+            "nozzle_temperature_range_low": [
+                "170"
+            ],
+            "slow_down_layer_time": [
+                "20"
+            ]
+        }
+    },
+    "printer_base": "TripleF3D v80 0.4 nozzle"
+}

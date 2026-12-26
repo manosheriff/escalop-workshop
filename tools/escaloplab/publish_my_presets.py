@@ -3,7 +3,7 @@
 Publishes the owner's own presets as the built-in TripleF3D presets of every TripleF3D app.
 
 The owner tunes three kinds of presets in the app, each saved as "<built-in name> - Main":
-  printer  "TripleF3D v80 0.4 nozzle - Main"          -> its changes go into every v80 printer (all four)
+  printer  "TripleF3D v80 0.4 nozzle - Main"          -> into every v80 printer (bed size: same-bed printers; retraction: same drive)
   process  "<quality> @TripleF3D v80 - Main"           -> into that print quality
   filament "<brand> <type> @System - Main"             -> into that filament (Patron / Lynx only)
 Only the settings changed in a "- Main" preset count; the rest stays as make_profiles.py makes it.
@@ -72,6 +72,7 @@ def read_owner_presets():
                 settings = {k: v for k, v in d.items() if k not in SKIP}
                 if kind == "printers":
                     found["printers"].update(settings)  # one printer setup for all v80 printers
+                    found["printer_base"] = base        # its bed size and retraction go to the printers like it
                 else:
                     found[kind][base] = settings
                 sources.append(f"{sub}/{f.stem}")

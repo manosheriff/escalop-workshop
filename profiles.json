@@ -2,8 +2,8 @@
     "min_app": "1.4.0",
     "vendors": {
         "OrcaFilamentLibrary": "02.04.00.13",
-        "Escaloplab": "01.00.09.00"
+        "Escaloplab": "01.00.10.00"
     },
-    "url": "https://raw.githubusercontent.com/manosheriff/escalop-workshop/profiles/profiles-01.00.09.00-02.04.00.13-796b8744.zip",
-    "sha256": "796b8744ce2c674bbfdaeac4a4c4e7ab6e2ad6d98ac772e41045735f7d8a314e"
+    "url": "https://raw.githubusercontent.com/manosheriff/escalop-workshop/profiles/profiles-01.00.10.00-02.04.00.13-9510f29e.zip",
+    "sha256": "9510f29e78095a0ed7070b3b06bfeec2a2504daad26fb708fec876b670c3368c"
 }

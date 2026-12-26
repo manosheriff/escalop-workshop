@@ -42,7 +42,9 @@ def run(*cmd, cwd=REPO, check=True):
 
 
 def user_folders():
-    root = Path(os.environ["APPDATA"]) / "EscalopWorkshop" / "user"
+    # The app's settings folder: "TripleF3D" from 1.5.0, "EscalopWorkshop" before
+    root = next((r for r in (Path(os.environ["APPDATA"]) / d / "user" for d in ("TripleF3D", "EscalopWorkshop")) if r.exists()),
+                Path(os.environ["APPDATA"]) / "TripleF3D" / "user")
     return [d for d in root.iterdir() if d.is_dir()] if root.exists() else []
 
 

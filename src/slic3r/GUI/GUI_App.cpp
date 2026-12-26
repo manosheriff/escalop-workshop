@@ -729,15 +729,19 @@ static void escalop_cleanup_updates()
 {
     namespace fs = boost::filesystem;
     boost::system::error_code ec;
-    const fs::path dir = fs::temp_directory_path(ec) / "EscalopWorkshopUpdate";
-    if (ec || !fs::is_directory(dir, ec))
+    const fs::path dir = fs::temp_directory_path(ec) / "TripleF3DUpdate";
+    if (ec)
         return;
+    fs::remove_all(fs::temp_directory_path(ec) / "EscalopWorkshopUpdate", ec); // before 1.5.0
+    if (!fs::is_directory(dir, ec))
+        return;
+    const std::string prefix = "TripleF3D_";
     const boost::optional<Semver> current = Semver::parse(ESCALOP_VERSION);
     for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
         const std::string name = it->path().filename().string();
         bool              stale = boost::iends_with(name, ".cmd") || boost::iends_with(name, ".part");
-        if (boost::istarts_with(name, "EscalopWorkshop_") && boost::iends_with(name, ".exe")) {
-            const boost::optional<Semver> v = Semver::parse(name.substr(16, name.size() - 16 - 4));
+        if (boost::istarts_with(name, prefix) && boost::iends_with(name, ".exe")) {
+            const boost::optional<Semver> v = Semver::parse(name.substr(prefix.size(), name.size() - prefix.size() - 4));
             stale = !v || !current || !(*v > *current);
         }
         if (stale)
@@ -750,9 +754,9 @@ static void escalop_start_update(const std::string& url, unsigned long long size
     namespace fs = boost::filesystem;
     static std::atomic<bool> downloading{ false };
     boost::system::error_code ec;
-    const fs::path dir = fs::temp_directory_path(ec) / "EscalopWorkshopUpdate";
+    const fs::path dir = fs::temp_directory_path(ec) / "TripleF3DUpdate";
     fs::create_directories(dir, ec);
-    const fs::path installer = dir / ("EscalopWorkshop_" + version + ".exe");
+    const fs::path installer = dir / ("TripleF3D_" + version + ".exe");
     // Already downloaded on an earlier start
     if (fs::exists(installer, ec) && (size == 0 || fs::file_size(installer, ec) == size)) {
         escalop_update_ready(installer, version);
@@ -2579,6 +2583,41 @@ static void triplef3d_migrate_names(const boost::filesystem::path& dir)
     BOOST_LOG_TRIVIAL(info) << "TripleF3D: names moved from " << from << (ok ? "" : " (some files couldn't be written)");
 }
 
+// TripleF3D 1.5.0: the settings folder is "TripleF3D" (was "EscalopWorkshop"). On the first start the old folder is
+// copied, not moved (it stays as a backup), all but its logs. The copy goes to "<new>.partial" and is renamed only when
+// complete, so an interrupted copy is redone on the next start; if it fails, the app keeps using the old folder.
+static boost::filesystem::path triplef3d_data_dir(const boost::filesystem::path& dir)
+{
+    namespace fs = boost::filesystem;
+    boost::system::error_code ec;
+    const fs::path old_dir = dir.parent_path() / ESCALOP_OLD_DATA_KEY;
+    if (fs::exists(dir, ec) || !fs::is_directory(old_dir, ec))
+        return dir;
+    const fs::path partial = dir.parent_path() / (dir.filename().string() + ".partial");
+    try {
+        fs::remove_all(partial, ec);
+        std::function<void(const fs::path&, const fs::path&, bool)> copy = [&copy](const fs::path& from, const fs::path& to, bool top) {
+            fs::create_directories(to);
+            for (const fs::directory_entry& e : fs::directory_iterator(from)) {
+                const std::string name = e.path().filename().string();
+                if (fs::is_directory(e.status())) {
+                    if (!(top && name == "log"))
+                        copy(e.path(), to / name, false);
+                } else if (fs::is_regular_file(e.status()))
+                    fs::copy_file(e.path(), to / name, fs::copy_options::overwrite_existing);
+            }
+        };
+        copy(old_dir, partial, true);
+        fs::rename(partial, dir);
+        BOOST_LOG_TRIVIAL(info) << "TripleF3D: settings copied from " << old_dir << " to " << dir;
+        return dir;
+    } catch (const std::exception& e) {
+        BOOST_LOG_TRIVIAL(error) << "TripleF3D: couldn't copy the settings from " << old_dir << ": " << e.what() << "; using it as it is";
+        fs::remove_all(partial, ec);
+        return old_dir;
+    }
+}
+
 void GUI_App::init_app_config()
 {
 	// Profiles for the alpha are stored into the PrusaSlicer-alpha directory to not mix with the current release.
@@ -2614,8 +2653,8 @@ void GUI_App::init_app_config()
             #ifndef __linux__
                 std::string data_dir = wxStandardPaths::Get().GetUserDataDir().ToUTF8().data();
                 //BBS create folder if not exists
-                data_dir_path = boost::filesystem::path(data_dir);
-                set_data_dir(data_dir);
+                data_dir_path = triplef3d_data_dir(boost::filesystem::path(data_dir));
+                set_data_dir(data_dir_path.string());
             #else
                 // Since version 2.3, config dir on Linux is in ${XDG_CONFIG_HOME}.
                 // https://github.com/prusa3d/PrusaSlicer/issues/2911
@@ -2624,6 +2663,7 @@ void GUI_App::init_app_config()
                     dir = wxFileName::GetHomeDir() + wxS("/.config");
                 data_dir_path = boost::filesystem::path((dir + "/" + GetAppName()).ToUTF8().data());
                 migrate_flatpak_legacy_datadir(data_dir_path);
+                data_dir_path = triplef3d_data_dir(data_dir_path);
                 set_data_dir(data_dir_path.string());
             #endif
             if (!boost::filesystem::exists(data_dir_path)){

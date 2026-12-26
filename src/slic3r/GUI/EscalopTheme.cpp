@@ -83,7 +83,15 @@ const Colors& colors()
 {
     static const Colors c = [] {
         std::string hex;
-        const std::string file = settings_file();
+        std::string file = settings_file();
+        // First start after the settings folder was renamed: it is copied only later, so read the old one
+        const std::string key = ESCALOP_DATA_KEY, old_key = ESCALOP_OLD_DATA_KEY;
+        boost::system::error_code ec;
+        if (!file.empty() && !boost::filesystem::exists(file, ec)) {
+            const size_t at = file.rfind(key);
+            if (at != std::string::npos)
+                file.replace(at, key.size(), old_key);
+        }
         if (!file.empty()) {
             boost::nowide::ifstream in(file);
             if (in) std::getline(in, hex);

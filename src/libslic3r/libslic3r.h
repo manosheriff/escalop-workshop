@@ -3,8 +3,10 @@
 
 #include "libslic3r_version.h"
 #define SLIC3R_APP_FULL_NAME "TripleF3D"
-// Settings folder name (e.g. %APPDATA%\EscalopWorkshop), separate from OrcaSlicer's so both can be installed
-#define ESCALOP_DATA_KEY "EscalopWorkshop"
+// Settings folder name (e.g. %APPDATA%\TripleF3D), separate from OrcaSlicer's so both can be installed.
+// Before 1.5.0 it was "EscalopWorkshop": the first start copies that folder (GUI_App::init_app_config).
+#define ESCALOP_DATA_KEY "TripleF3D"
+#define ESCALOP_OLD_DATA_KEY "EscalopWorkshop"
 #define GCODEVIEWER_APP_NAME "TripleF3D G-code Viewer"
 #define GCODEVIEWER_APP_KEY  "OrcaSlicerGcodeViewer"
 #define GCODEVIEWER_BUILD_ID std::string("TripleF3D G-code Viewer-") + std::string(SLIC3R_VERSION) + std::string("-RC")

@@ -962,8 +962,8 @@ set(CPACK_PACKAGE_EXECUTABLES "orca-slicer;TripleF3D")
 set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS "
   Delete \\\"$DESKTOP\\\\Escalop Workshop.lnk\\\"
   Delete \\\"$SMPROGRAMS\\\\Escalop Workshop.lnk\\\"
-  CreateShortCut \\\"$DESKTOP\\\\TripleF3D.lnk\\\" \\\"$INSTDIR\\\\orca-slicer.exe\\\" \\\"\\\" \\\"$INSTDIR\\\\resources\\\\images\\\\EscalopWorkshop.ico\\\"
-  CreateShortCut \\\"$SMPROGRAMS\\\\TripleF3D.lnk\\\" \\\"$INSTDIR\\\\orca-slicer.exe\\\" \\\"\\\" \\\"$INSTDIR\\\\resources\\\\images\\\\EscalopWorkshop.ico\\\"
+  CreateShortCut \\\"$DESKTOP\\\\TripleF3D.lnk\\\" \\\"$INSTDIR\\\\orca-slicer.exe\\\" \\\"\\\" \\\"$INSTDIR\\\\resources\\\\images\\\\TripleF3D.ico\\\"
+  CreateShortCut \\\"$SMPROGRAMS\\\\TripleF3D.lnk\\\" \\\"$INSTDIR\\\\orca-slicer.exe\\\" \\\"\\\" \\\"$INSTDIR\\\\resources\\\\images\\\\TripleF3D.ico\\\"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, i 0, i 0)'
 ")
 set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS "

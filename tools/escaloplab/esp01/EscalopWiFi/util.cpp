@@ -107,6 +107,21 @@ void setBootTasks(uint32_t tasks)
     ESP.rtcUserMemoryWrite(TASKS_BLOCK, data, sizeof(data));
 }
 
+constexpr uint32_t TRIES_BLOCK = 102; // after the boot tasks (blocks 100-101)
+
+void setFetchTries(uint32_t tries)
+{
+    uint32_t data[2] = {TASKS_MAGIC, tries};
+    ESP.rtcUserMemoryWrite(TRIES_BLOCK, data, sizeof(data));
+}
+
+uint32_t fetchTries()
+{
+    uint32_t data[2] = {0, 0};
+    ESP.rtcUserMemoryRead(TRIES_BLOCK, data, sizeof(data));
+    return data[0] == TASKS_MAGIC ? data[1] : 0;
+}
+
 uint32_t takeBootTasks()
 {
     uint32_t data[2] = {0, 0};

@@ -42,6 +42,7 @@ bool     g_busy      = false;
 uint32_t g_lowLogged = 0;
 uint32_t g_holdJobsUntil = 0; // after a failed fetch at start-up: don't restart for the job again right away
 bool     g_atStartup = false; // full-size connections (right after a restart)
+bool     g_offered   = false; // the start-up check got a print to fetch
 bool     g_reported  = true;  // the watched job's "printing" reached the website
 
 // The print this module started for the website
@@ -325,6 +326,7 @@ void poll()
         const String title = job["title"] | "print";
         if (!validId(id) || !url.startsWith("https://")) return;
         if (g_atStartup) {
+            g_offered = true;
             runJob(id, url, size, title);
         } else if (int32_t(millis() - g_holdJobsUntil) >= 0) {
             // The download needs the full-size connection: restart (Wi-Fi only, ~15 s; the printer keeps running)
@@ -403,10 +405,23 @@ void atStartup()
         g_pendingJob = "";
         sendEvent(job, event.c_str(), error);
     }
+    g_offered = false;
     if (Marlin::protocol()) poll();
     g_atStartup = false;
-    // Nothing started (no answer, card missing, printer busy): wait before trying the restart again
-    if (g_job == jobBefore) g_holdJobsUntil = millis() + 5 * MINUTES;
+    // A print was offered but didn't start (printer busy or not answering, card missing): wait before restarting for
+    // it again, 1, 2, then 5 minutes. Nothing offered (it was canceled meanwhile): no wait, so a print sent right
+    // after starts at the next check.
+    if (g_job != jobBefore) {
+        setFetchTries(0);
+    } else if (g_offered) {
+        const uint32_t tries = fetchTries();
+        const uint32_t wait  = tries == 0 ? 1 * MINUTES : tries == 1 ? 2 * MINUTES : 5 * MINUTES;
+        setFetchTries(tries + 1);
+        g_holdJobsUntil = millis() + wait;
+        logf("remote: the print didn't start, next try in %lu min", (unsigned long)(wait / MINUTES));
+    } else {
+        setFetchTries(0);
+    }
     g_nextAt = millis() + POLL_IDLE;
 }
 

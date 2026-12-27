@@ -18,6 +18,9 @@ void markPlannedRestart();
 // Work to do right after the next restart (kept in RTC memory across a software restart)
 void     setBootTasks(uint32_t tasks);
 uint32_t takeBootTasks(); // and clears them
+// Website prints offered right after a restart that couldn't be started, in a row (RTC memory, like the boot tasks)
+void     setFetchTries(uint32_t tries);
+uint32_t fetchTries();
 
 // Text <-> hex of its bytes ("Hi" <-> "4869"). Empty text is "-" (PROTOCOL.md section 2).
 String toHex(const String& text);

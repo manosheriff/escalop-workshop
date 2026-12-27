@@ -150,6 +150,9 @@ jobs:
         run: |
             if [ -z "${{ vars.SELF_HOSTED }}" ]; then
               brew install automake texinfo libtool
+              # TripleF3D: on Intel runners Homebrew links OpenSSL 3 headers into /usr/local/include, so curl compiled
+              # against them while linking the bundled OpenSSL 1.1.1 (undefined SSL_get1_peer_certificate etc.)
+              brew unlink openssl@3 2>/dev/null || true
             fi
             ./build_release_macos.sh -dx ${{ !vars.SELF_HOSTED && '-1' || '' }} -a ${{ inputs.arch }} -t 10.15
             (cd "${{ github.workspace }}/deps/build/${{ inputs.arch }}" && \
